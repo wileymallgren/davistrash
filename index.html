@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Davis Trash</title>
+  <meta name="description" content="Find the nearest compost, recycling or battery bin on the UC Davis campus, and look up which bin an item goes in.">
+  <meta name="theme-color" content="#f7f4ee" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#161513" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%233f7a39'/%3E%3Cpath d='M7 9h10l-1 9H8z M6 7h12' stroke='%23fdfbf7' stroke-width='1.8' fill='none' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer">
+  <link rel="stylesheet" href="assets/styles.css?v=12">
+</head>
+<body>
+  <a class="skip" href="#app">Skip to content</a>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="./" data-home>
+        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l-1.2 12H7.2z M4 5h16 M10 5V3.5h4V5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round"/></svg>
+        Davis Trash
+      </a>
+      <nav class="nav" aria-label="Main">
+        <a href="#find" data-nav="find"><span class="nav-long">Find a bin</span><span class="nav-short">Bins</span></a>
+        <a href="#search" data-nav="search"><span class="nav-long">Look up an item</span><span class="nav-short">Items</span></a>
+        <a href="#why" data-nav="why">Why</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- each section below is one "page", app.js shows one at a time based on the url hash -->
+  <main id="app" tabindex="-1">
+    <!-- home page, when someone opens the site normally (not from a qr code) -->
+    <section id="view-home" hidden>
+      <div class="wrap hero">
+        <div>
+          <h1 class="h-hero">Find the right bin on the Davis campus</h1>
+          <p class="lede">Most trash cans on campus only take landfill. Scan the code on one, say what you're holding, and get walking directions to the nearest compost, recycling or battery bin.</p>
+          <div class="actions">
+            <a class="btn btn-primary" href="#find">Find a bin near me</a>
+            <a class="btn btn-secondary" href="#search">Look up an item</a>
+          </div>
+        </div>
+        <figure class="hero-map">
+          <div class="map map-lg" id="home-map" role="region" aria-label="Map of compost, recycling and multi-bin stations on the UC Davis campus"></div>
+          <figcaption class="legend" id="home-legend"></figcaption>
+        </figure>
+      </div>
+
+      <section class="section">
+        <div class="wrap">
+          <div class="section-head">
+            <div>
+              <h2 class="h-sec">How to Have a better Impact</h2>
+              <p>The Secret is Reducing</p>
+            </div>
+          </div>
+          <p class="section-body">In 2018, people in the US threw away about <a href="https://www.epa.gov/facts-and-figures-about-materials-waste-and-recycling/national-overview-facts-and-figures-materials" target="_blank" rel="noopener">292 million tons of trash, roughly 4.9 pounds per person per day</a>, and only about a third of it was recycled or composted. Recycling helps, but the EPA <a href="https://www.epa.gov/smm/sustainable-materials-management-non-hazardous-materials-and-waste-management-hierarchy" target="_blank" rel="noopener">ranks reducing and reusing above it</a>, since waste that never gets made doesn't have to be collected, sorted or buried. Small habits add up, like carrying a refillable bottle or taking only the food you'll eat. Everyone's situation is different, so start with whatever is easy for you.</p>
+          <!-- reduce lookup. suggestions show the tip, and every item page has a "how to reduce it" card -->
+          <label class="reduce-label" for="reduce-q">What do you throw away a lot?</label>
+          <p class="reduce-hint" id="reduce-hint">Type it in to get one simple way to use less of it.</p>
+          <form class="search reduce-search" id="reduce-search" role="search">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="search" id="reduce-q" name="q" placeholder="chip bag" aria-describedby="reduce-hint" autocomplete="off">
+          </form>
+        </div>
+      </section>
+    </section>
+
+    <!-- pick which kind of bin -->
+    <section id="view-find" class="view" hidden>
+      <div class="wrap app-grid">
+        <div>
+          <div class="here" id="find-here" hidden><span class="lid k-landfill"></span>You're at a trash-only can</div>
+          <h1 class="h-page">Which bin do you need?</h1>
+          <div class="choices" id="choices"></div>
+          <div class="or">or</div>
+          <form class="search" id="find-search" role="search">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="search" name="q" placeholder="Look up an item, like chip bag" aria-label="Look up an item" autocomplete="off">
+          </form>
+        </div>
+        <div class="map-card">
+          <div class="map" id="find-map" role="region" aria-label="Map of bin stations"></div>
+          <div class="meta" id="find-map-meta"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- nearest bin of the kind they picked -->
+    <section id="view-result" class="view" hidden>
+      <div class="wrap app-grid">
+        <div class="result" id="result-body"></div>
+        <div class="map-card" id="result-map-card" hidden>
+          <div class="map" id="result-map" role="region"></div>
+          <div class="meta">Dotted line is straight-line. Google Maps has the walking route.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- item search -->
+    <section id="view-search" class="view" hidden>
+      <div class="wrap narrow">
+        <a class="back" href="#find" id="search-back">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>Bins
+        </a>
+        <h1 class="h-page">What are you throwing away?</h1>
+        <form class="search search-page" id="search-form" role="search">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input type="search" id="q" placeholder="Search, like coffee cup" aria-label="Search for an item" autocomplete="off" aria-controls="results">
+          <button type="button" class="clear" id="q-clear" aria-label="Clear" hidden>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </form>
+        <div class="empty" id="search-empty"></div>
+        <ul class="results" id="results" aria-live="polite"></ul>
+      </div>
+    </section>
+
+    <!-- one item from the guide -->
+    <section id="view-item" class="view" hidden>
+      <div class="wrap">
+        <a class="back" href="#search" id="item-back">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>Search
+        </a>
+        <div id="item-body"></div>
+      </div>
+    </section>
+
+    <!-- one bin station, usually opened from its qr code -->
+    <section id="view-bin" class="view" hidden>
+      <div class="wrap" id="bin-body"></div>
+    </section>
+
+    <!-- about page -->
+    <section id="view-why" class="view" hidden>
+      <div class="wrap prose">
+        <h1 class="h-page">Why this exists</h1>
+        <p>This exists as a way to encourage proper waste management for people at UC Davis. A ton of my friends, when I asked them, didn't know exactly where different pieces of trash went, or how they could reduce their waste in the first place, which motivated me to make this service.</p>
+        <p>Most trash cans on campus only take landfill. When the compost or recycling bin is a walk away, the can in front of you wins. This site tries to make the right bin just as easy: scan, pick, walk.</p>
+        <p>Where things go matters for the climate. Landfills are the <a href="https://www.epa.gov/lmop/basic-information-about-landfill-gas" target="_blank" rel="noopener">third-largest human source of methane</a> in the US, and an estimated <a href="https://www.epa.gov/land-research/quantifying-methane-emissions-landfilled-food-waste" target="_blank" rel="noopener">58% of the methane escaping them comes from food waste</a>. Better still is not making the waste at all, so item pages suggest a way to reduce first.</p>
+        <p>I built it as a design intervention for Communicating Climate Change in the Small, a first year seminar at UC Davis.</p>
+        <h2>Learn more</h2>
+        <ul>
+          <li><a href="https://sustainability.ucdavis.edu/" target="_blank" rel="noopener">UC Davis Sustainability</a></li>
+          <li><a href="https://sustainability.ucdavis.edu/how/recycle-a-z" target="_blank" rel="noopener">UC Davis Recycle A–Z guide</a></li>
+          <li><a href="https://www.epa.gov/lmop/basic-information-about-landfill-gas" target="_blank" rel="noopener">EPA: Basic information about landfill gas</a></li>
+          <li><a href="https://calrecycle.ca.gov/organics/slcp/" target="_blank" rel="noopener">CalRecycle: California's organic waste law (SB 1383)</a></li>
+          <li><a href="https://www.epa.gov/smm/sustainable-materials-management-non-hazardous-materials-and-waste-management-hierarchy" target="_blank" rel="noopener">EPA: Waste management hierarchy</a></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <p>Bin locations come from the <a href="https://sustainability.ucdavis.edu/sustainability-map" target="_blank" rel="noopener">UC Davis Sustainability Map</a>. Item guidance comes from the <a href="https://sustainability.ucdavis.edu/how/recycle-a-z" target="_blank" rel="noopener">Recycle A–Z guide</a><span id="updated"></span>. Climate notes link their sources.</p>
+      <p id="impact" hidden></p>
+      <p>An independent project, not an official UC Davis service. Questions about campus recycling go to <a href="mailto:recycling@ucdavis.edu">recycling@ucdavis.edu</a>. <a href="#why">Why this exists</a></p>
+    </div>
+  </footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <!-- bump the ?v= numbers when these files change so phones don't keep the old cached copy -->
+  <script src="assets/data.js?v=8"></script>
+  <script src="assets/content.js?v=10"></script>
+  <script src="assets/shared.js?v=8"></script>
+  <script src="assets/app.js?v=14"></script>
+</body>
+</html>
