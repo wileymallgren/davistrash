@@ -13,9 +13,11 @@ window.DT = (function () {
   // Counter for the footer, using Abacus (https://abacus.jasoncameron.dev), a free counting api.
   // only two numbers: "lookups" (item pages opened) and "scans" (qr codes scanned).
   // nothing about the visitor gets sent or stored, no cookies.
-  // only runs on the real domain so testing locally doesn't mess up the numbers
+  // only runs on the real domain so testing locally doesn't mess up the numbers.
+  // ns is just the counter's name at Abacus; it stays the old domain so the totals so far carry over
   const COUNTER = { base: "https://abacus.jasoncameron.dev", ns: "davistrash.wileymallgren.com" };
-  const counting = location.hostname === COUNTER.ns;
+  const HOSTS = ["davistrash.org", "www.davistrash.org", "davistrash.wileymallgren.com"];
+  const counting = HOSTS.includes(location.hostname);
   function hit(key) {
     if (!counting) return;
     fetch(`${COUNTER.base}/hit/${COUNTER.ns}/${key}`, { credentials: "omit", referrerPolicy: "no-referrer", keepalive: true }).catch(() => {});
