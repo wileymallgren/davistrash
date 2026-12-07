@@ -575,13 +575,14 @@
   }
 
   // Types example items into a search box's placeholder, one letter at a time, then deletes them
-  // and moves to the next. It pauses while the box is focused or has text, and stays still for
+  // and moves to the next. It pauses while the box has text (and while it's focused, unless
+  // keepWhileFocused is set for boxes that get focused on their own), and stays still for
   // people who've turned on reduced motion.
-  function typePlaceholder(input, words) {
+  function typePlaceholder(input, words, keepWhileFocused) {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let w = 0, n = 0, deleting = false;
     const tick = () => {
-      if (document.activeElement === input || input.value) return setTimeout(tick, 500);
+      if ((!keepWhileFocused && document.activeElement === input) || input.value) return setTimeout(tick, 500);
       const word = words[w];
       n += deleting ? -1 : 1;
       input.placeholder = word.slice(0, n);
@@ -591,7 +592,7 @@
       setTimeout(tick, wait);
     };
     // tapping the box mid-word shows the whole example instead of half of it
-    input.addEventListener("focus", () => {
+    if (!keepWhileFocused) input.addEventListener("focus", () => {
       input.placeholder = words[w];
       n = words[w].length; deleting = true;
     });
@@ -720,7 +721,10 @@
   $("#q-clear").addEventListener("click", () => { $("#q").value = ""; runSearch(); $("#q").focus(); });
   suggest($("#find-search"));
   suggest($("#reduce-search"), true);
-  typePlaceholder($("#reduce-q"), ["chip bag", "water bottle", "food scraps", "plastic bag", "solo cup", "batteries", "takeout container", "foil"]);
+  const examples = ["chip bag", "water bottle", "food scraps", "plastic bag", "solo cup", "batteries", "takeout container", "foil"];
+  typePlaceholder($("#reduce-q"), examples);
+  // the search page focuses its box as soon as it opens, so keep typing while it's focused
+  typePlaceholder($("#q"), ["coffee cup", ...examples], true);
 
   // skip link: just move focus. changing the hash would mess with the routing
   $(".skip").addEventListener("click", (e) => { e.preventDefault(); $("#app").focus(); });
